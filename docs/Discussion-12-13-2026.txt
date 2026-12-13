@@ -1,0 +1,195 @@
+Discussion notes - Sunday 13 December 2026
+=============================================
+
+New project: AI-Med-Test
+------------------------
+
+Set up today, to run in the conda base environment. It is separate from
+AI_Medical_Assistant (Cursor5) and from NeuroSymbolic_Medical_RAG, which
+is on hold. Nothing in those two folders was changed.
+
+The starting file was already in the user folder:
+
+  C:\Users\ianmd\RAG-AI-Medical_Assistant-GDS_UJTEST.ipynb
+
+That file was left where it is. A copy is the working notebook:
+
+  C:\Users\ianmd\AI-Med-Test\notebooks\RAG-AI-Medical_Assistant-GDS_UJTEST.ipynb
+
+The only change in the copy is the two folder paths. The original uses
+./my_pdfs_single and ./sql_chroma_db, which only work when the notebook
+is run from the user folder. The copy uses the full paths, so it still
+finds the same folders when this project is the working directory:
+
+  PDFs:    C:\Users\ianmd\my_pdfs_single
+           (one file, the venous thromboembolism report)
+  Chroma:  C:\Users\ianmd\sql_chroma_db
+           (already built; chroma.sqlite3 is there)
+
+What the notebook does
+----------------------
+
+It loads the PDFs, splits them (chunk size 1024, overlap 100), embeds
+them with FastEmbed, and stores them in Chroma. A question is then
+answered by LangChain retrieval with an Ollama chat model. The model
+name in the notebook is Eomer/gpt-3.5-turbo. Commented-out alternatives
+are phi4-reasoning:14b and llama2:7b.
+
+The question currently set to run is:
+
+  What are the adverse effects of Apixaban for astronauts in space?
+
+There is also a direct Ollama call (no retrieval) with the same
+question, for comparison.
+
+Environment
+-----------
+
+Conda base: C:\Users\ianmd\anaconda3\python.exe, Python 3.12.7.
+
+Checked today, already installed in base, so nothing was installed:
+
+  langchain 1.3.11
+  langchain-community 0.4.2
+  langchain-ollama 1.1.0
+  langchain-core 1.4.8
+  langchain-classic 1.0.8
+  fastembed 0.7.3
+  chromadb 1.5.9
+  pypdf 5.9.0
+  huggingface_hub 0.36.2
+  plus langchain_chroma, langchain_text_splitters and ollama
+
+The first three cells are pip install and upgrade commands. Do not run
+them unless you mean to change base. An upgrade there would affect
+everything else that uses base.
+
+To open the notebook, pick the base kernel (the Anaconda "base" or
+"Python 3.12" that points at C:\Users\ianmd\anaconda3\python.exe), not
+RAG2-env.
+
+Things to know before the first run
+-----------------------------------
+
+1. The huggingface login() cell is commented out. Leave it that way
+   unless a token is needed. The retrieval cells do not use that login.
+
+2. ask_question() rebuilds the Chroma store from the PDFs every time,
+   into the existing sql_chroma_db folder.
+
+3. One cell deletes that store:
+
+     shutil.rmtree('./sql_chroma_db')
+
+   In the copy this path was not changed, so from this project it would
+   look for sql_chroma_db inside AI-Med-Test and not find the real
+   store. Do not point it at the real store without deciding to wipe it.
+
+   Commented out for now (13 December 2026), so a full run of the
+   notebook can finish. Uncomment it when you want to clear the store
+   after a session. It still uses the relative path, not
+   C:\Users\ianmd\sql_chroma_db.
+
+4. The package-list cells at the end are commented out.
+
+First command-window run
+------------------------
+
+13 December 2026. The cleanup cell was already commented out and saved.
+The notebook was then executed with conda base (kernel name python3)
+and finished with no cell errors. Outputs were written back into the
+same file. Both the direct Ollama answer and the retrieval answer for
+the Apixaban question are in the notebook.
+
+The first attempt stopped in loader_embeddings(). FastEmbed calls
+Hugging Face, and Norton Web/Mail Shield replaces the site certificate.
+The certifi bundle used by that client does not trust the Norton root,
+so the download check failed even though the embedding files are already
+in the local FastEmbed cache. The successful run set REQUESTS_CA_BUNDLE,
+CURL_CA_BUNDLE and SSL_CERT_FILE to a temporary bundle that adds the
+Windows root store (including Norton) to certifi:
+
+  C:\Users\ianmd\AppData\Local\Temp\windows-roots-plus-certifi.pem
+
+That file is in Temp, so it can disappear. A later command-window run
+needs those three variables set again, or the same SSL error comes back.
+
+Rules
+-----
+
+.cursor\rules\ai-med-test.mdc
+Base environment only. No installs unless you ask. Do not edit the other
+two projects. One change at a time, agreed first.
+
+Name and reviewer layout
+------------------------
+
+13 December 2026, agreed. The project name and the notebook name are
+now AI-assistant-RAG. The notebook file is:
+
+  notebooks\AI-assistant-RAG.ipynb
+
+The file in the user folder, RAG-AI-Medical_Assistant-GDS_UJTEST.ipynb,
+was not renamed.
+
+The notebook no longer uses C:\Users\ianmd\my_pdfs_single or
+C:\Users\ianmd\sql_chroma_db. Those folders were not moved or deleted.
+A copy of the venous thromboembolism PDF is in data\nasa_pdf. The
+vector store for this project is data\sql_chroma_db, which the notebook
+rebuilds. FastEmbed loads BAAI/bge-small-en-v1.5 only from
+models\fastembed (local_files_only).
+
+A reviewer on Windows 11 uses README.md and scripts\setup_windows.ps1.
+That script installs requirements.txt, downloads the embedding model
+into models\fastembed, and creates data\nasa_pdf and data\sql_chroma_db.
+Ollama and the model Eomer/gpt-3.5-turbo are still installed separately.
+The folder on disk is still named AI-Med-Test. Renaming it to
+AI-assistant-RAG failed because the folder is open in Cursor. Rename it
+after this folder is closed. The project name in the files is
+AI-assistant-RAG.
+
+The renamed notebook was executed from the project folder with Hugging
+Face blocked. It finished with no cell errors. Embeddings were read
+from models\fastembed, the PDF was read from data\nasa_pdf, and the
+Chroma store was written to data\sql_chroma_db.
+
+Model and old notebook
+----------------------
+
+13 December 2026. In notebooks\AI-assistant-RAG.ipynb only, the user
+changed the Ollama model from Eomer/gpt-3.5-turbo to llama2:7b. README
+and the Windows setup script now say llama2:7b as well.
+
+A commented cell was added near the top of that notebook:
+
+  # %pip install -r requirements.txt
+
+It stays commented so a run does not install packages. A new user
+uncomments it once, from the project folder.
+
+The older notebook was still in the project as
+notebooks\RAG-AI-Medical_Assistant-GDS_UJTEST.ipynb. The user folder
+already had a file of that name from 11:24. That morning file was left
+in place. The project copy was moved to:
+
+  C:\Users\ianmd\RAG-AI-Medical_Assistant-GDS_UJTEST-from-project.ipynb
+
+Anaconda Jupyter starts in C:\Users\ianmd, so find_project_root() treated
+the user folder as the project and looked for the embedding model in
+C:\Users\ianmd\models\fastembed. That folder is empty. The real model
+stays in the project models\fastembed folder. find_project_root() now
+also checks the user folder's immediate subfolders for
+notebooks\AI-assistant-RAG.ipynb. Reloading the notebook in Anaconda
+and running it from the top succeeded.
+
+GitHub
+------
+
+13 December 2026. Signed in to GitHub as bohmian. The public repository
+is https://github.com/bohmian/AI-assistant-RAG. The first commit is on
+main. The FastEmbed cache and the Chroma store were left out. The NASA
+PDF in data\nasa_pdf is included.
+
+The .cursor rules folder stays on this computer only. .gitignore lists
+.cursor/. Local history was rewritten on 13 December 2026 so that file
+is not in any local commit.

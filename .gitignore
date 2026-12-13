@@ -1,0 +1,6 @@
+data/sql_chroma_db/
+models/fastembed/
+.cursor/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
